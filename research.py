@@ -507,6 +507,21 @@ def make_report(output, search, finalists, robustness, monthly, audit):
         row["Test win %"] = round(100*f["test"]["win_rate"], 1)
         row["Test CI95 net R"] = str(np.round(f["test_bootstrap"]["net_r_ci95"], 1).tolist())
         table.append(row)
+    timeframe_summary = search.groupby("tf").agg(
+        configs=("key", "size"), train_median_pf=("train_pf", "median"),
+        validation_median_pf=("validation_pf", "median"),
+        train_best_pf=("train_pf", "max"), validation_best_pf=("validation_pf", "max"))
+    timeframe_summary.to_csv(output/"timeframe_summary.csv")
+    passed = int(search.eligible.sum())
+    if passed == 0:
+        conclusion = (f"<b>0/{len(search)} cấu hình vượt cổng sàng lọc đã đặt trước.</b> "
+                      "Các ứng viên bên dưới chỉ để theo dõi, không phải chiến lược đã xác nhận. "
+                      "Không thể từ thí nghiệm này kết luận mọi chiến lược dùng indicator này đều không có lợi thế.")
+    else:
+        conclusion = f"{passed}/{len(search)} cấu hình vượt cổng train/validation; vẫn cần kiểm tra bằng chứng ngoài mẫu."
+    conclusion += ("<p>M1/M3 có PF trung vị thấp hơn M15 trong miền luật đã thử. "
+                   "TMA M15 + bộ lọc H1 là giả thuyết đáng theo dõi; thêm SMC50 chưa cải thiện kết quả test. "
+                   "Không chuyển sang SELL-only chỉ vì phân rã BUY/SELL trên test khác nhau; đó sẽ là tối ưu sau khi xem test.</p>")
     cards = []
     for f in finalists:
         family, cfg = f["config"]["family"], f["config"]
@@ -534,6 +549,9 @@ li{{margin-bottom:7px}}.muted{{color:#a4b8cd}}
 <div class="warn"><b>Không suy ra lợi nhuận tương lai.</b> TMA_Core.mqh bị thiếu; TMA được tái dựng từ mô tả .mq5,
 chưa đối soát buffer MT5. Spread dùng giả định Point=0.001, OHLC là Bid. Không có tick Ask hay thông số broker.
 Kết quả có điều kiện; xem stress Point=0.01 trước khi dùng tiền thật. Không xác minh được nguồn dữ liệu hay múi giờ.</div>
+<h2>Kết luận ngắn</h2><p>{conclusion}</p>
+<section>{timeframe_summary.round(4).to_html()}</section>
+<p>Giá trị best ở hai cột có thể thuộc hai cấu hình khác nhau; không phải một chiến lược kết hợp.</p>
 <h2>1. Dữ liệu và thiết kế kiểm chứng</h2><ul>
 <li>{audit['rows']:,} nến M1: {audit['start']} → {audit['end']}. Không null/trùng/vi phạm OHLC.
 Có {audit['gaps_over_one_minute']} khoảng trống trên một phút; không nội suy. time_server bằng time_utc toàn bộ, nhưng điều đó không chứng minh timezone chính xác.</li>
@@ -587,8 +605,11 @@ Stress hàng xóm không phải bằng chứng độc lập, các chiến lượ
 M1 OHLC không xác định đường đi trong nến. Không có lịch tin tức và không thử bộ lọc tin.</li>
 <li>Ưu tiên demo/forward test ít nhất 8–12 tuần, ghi cả lệnh bị bỏ, đối chiếu giá khớp, rồi mới cân nhắc rủi ro nhỏ.
 Không kết luận “đã tìm được lợi thế” chỉ vì một PF vượt 1.</li></ol>
-<h2>8. Tái lập và tệp kết quả</h2><p><code>python -m unittest -v test_research.py</code><br>
-<code>python research.py --output results</code></p>
+<h2>8. Tái lập và tệp kết quả</h2><p><code>python -m pip install -r requirements.txt</code><br>
+<code>python -m unittest -v test_research.py</code><br>
+<code>python research.py --output results</code><br>
+<code>python verify_results.py</code><br>
+<code>python research.py --report-only --output results</code> (chỉ dựng lại báo cáo, không backtest/chọn lại)</p>
 <p>audit.json: dữ liệu/giả định/checksum; search_train_validation.csv: toàn bộ phép thử; locked_candidates.json: cấu hình khóa;
 finalists.json: kết quả tổng hợp; robustness.csv: stress/hàng xóm; monthly.csv và annual.csv: phân kỳ;
 trades_*: nhật ký từng lệnh; test_daily_cumulative_r.csv: equity đã đóng.</p>
@@ -601,5 +622,13 @@ Không sửa các indicator MQL5 gốc.</p></main></html>"""
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default=str(ROOT/"results"))
+    parser.add_argument("--report-only", action="store_true")
     args = parser.parse_args()
-    run_research(inside_workspace(args.output))
+    out = inside_workspace(args.output)
+    if args.report_only:
+        make_report(out, pd.read_csv(out/"search_train_validation.csv"),
+                    json.loads((out/"finalists.json").read_text()),
+                    pd.read_csv(out/"robustness.csv"), pd.read_csv(out/"monthly.csv"),
+                    json.loads((out/"audit.json").read_text()))
+    else:
+        run_research(out)

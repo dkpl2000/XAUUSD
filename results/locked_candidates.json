@@ -1,0 +1,70 @@
+{
+  "rule": "one/family; train>=200, val>=150, both PF>1.03; maximize min(netR/(DD+1)); fallback labelled exploratory",
+  "search_count": 528,
+  "selected": [
+    {
+      "config": {
+        "family": "tma",
+        "tf": 15,
+        "htf": 60,
+        "session": "wide",
+        "stop": 2.0,
+        "rr": 2.0,
+        "tma_period": 14,
+        "fast": 50,
+        "slow": 58
+      },
+      "key": "tma_M15_H60_wide_sl2_rr2_t14_e50-58",
+      "passed_gate": false,
+      "selection_score": 0.14944564602502186
+    },
+    {
+      "config": {
+        "family": "dual",
+        "tf": 15,
+        "htf": 60,
+        "session": "wide",
+        "stop": 2.5,
+        "rr": 2.0,
+        "tma_period": 14,
+        "fast": 50,
+        "slow": 58
+      },
+      "key": "dual_M15_H60_wide_sl2.5_rr2_t14_e50-58",
+      "passed_gate": false,
+      "selection_score": -0.1855547841387446
+    },
+    {
+      "config": {
+        "family": "channel",
+        "tf": 15,
+        "htf": 0,
+        "session": "wide",
+        "stop": 2.5,
+        "rr": 2.0,
+        "tma_period": 14,
+        "fast": 50,
+        "slow": 58
+      },
+      "key": "channel_M15_H0_wide_sl2.5_rr2_t14_e50-58",
+      "passed_gate": false,
+      "selection_score": -0.2836385830460256
+    },
+    {
+      "config": {
+        "family": "tma_smc",
+        "tf": 15,
+        "htf": 60,
+        "session": "wide",
+        "stop": 2.0,
+        "rr": 2.0,
+        "tma_period": 14,
+        "fast": 50,
+        "slow": 58
+      },
+      "key": "tma_smc_M15_H60_wide_sl2_rr2_t14_e50-58",
+      "passed_gate": false,
+      "selection_score": 0.04290445542212882
+    }
+  ]
+}

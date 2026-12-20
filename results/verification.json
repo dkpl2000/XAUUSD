@@ -1,0 +1,68 @@
+{
+  "status": "passed",
+  "independent_execution_replay": true,
+  "checks": [
+    {
+      "family": "tma",
+      "split": "train",
+      "trades_verified": 307
+    },
+    {
+      "family": "tma",
+      "split": "validation",
+      "trades_verified": 304
+    },
+    {
+      "family": "tma",
+      "split": "test",
+      "trades_verified": 271
+    },
+    {
+      "family": "dual",
+      "split": "train",
+      "trades_verified": 247
+    },
+    {
+      "family": "dual",
+      "split": "validation",
+      "trades_verified": 241
+    },
+    {
+      "family": "dual",
+      "split": "test",
+      "trades_verified": 254
+    },
+    {
+      "family": "channel",
+      "split": "train",
+      "trades_verified": 703
+    },
+    {
+      "family": "channel",
+      "split": "validation",
+      "trades_verified": 739
+    },
+    {
+      "family": "channel",
+      "split": "test",
+      "trades_verified": 661
+    },
+    {
+      "family": "tma_smc",
+      "split": "train",
+      "trades_verified": 263
+    },
+    {
+      "family": "tma_smc",
+      "split": "validation",
+      "trades_verified": 274
+    },
+    {
+      "family": "tma_smc",
+      "split": "test",
+      "trades_verified": 241
+    }
+  ],
+  "total_trades": 4505,
+  "limitations": "Verifies implementation consistency, not broker/tick realism or TMA core parity."
+}
