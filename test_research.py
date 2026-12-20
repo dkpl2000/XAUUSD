@@ -1,11 +1,13 @@
 """Deterministic causality and execution regression tests (no network)."""
+import shutil
 import unittest
 
 import numpy as np
 import pandas as pd
 
 from research import (Config, Market, bars_from_minutes, execute, features,
-                      grid, inside_workspace, lwma, metrics, smc_swing, tma)
+                      grid, inside_workspace, lwma, metrics, research_metadata, smc_swing, tma)
+from verify_results import CompiledTmaCore
 
 
 class Indicators(unittest.TestCase):
@@ -72,6 +74,54 @@ class Indicators(unittest.TestCase):
     def test_paths_cannot_escape_workspace(self):
         with self.assertRaises(ValueError):
             inside_workspace("/tmp/escape")
+
+
+@unittest.skipUnless(shutil.which("g++"), "Compiled core checks require g++ (C++17)")
+class SuppliedCore(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.context = CompiledTmaCore()
+        cls.core = cls.context.__enter__()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.context.__exit__(None, None, None)
+
+    def test_default_and_nondefault_parameters(self):
+        values = synthetic(500).close.to_numpy()
+        for p, lam, sp, slam in ((14, 1., 1, 5.), (2, 1., 1, 1.),
+                                (10, .5, 3, 2.), (20, 2., 5, 5.)):
+            with self.subTest(p=p, lam=lam, smooth=sp):
+                first, actual = self.core.calculate(values, p, lam, sp, slam)
+                expected = tma(values, p, lam, sp, slam)
+                self.assertEqual(first, sp-1+2*(p-1))
+                np.testing.assert_allclose(actual, expected, rtol=0, atol=1e-9, equal_nan=True)
+
+    def test_actual_core_does_not_change_closed_prefix(self):
+        values = synthetic(500).close.to_numpy()
+        _, full = self.core.calculate(values)
+        _, prefix = self.core.calculate(values[:250])
+        np.testing.assert_array_equal(full[:250], prefix)
+        altered = values.copy()
+        altered[250:] += 10000
+        _, changed = self.core.calculate(altered)
+        np.testing.assert_array_equal(full[:250], changed[:250])
+
+    def test_core_rejects_invalid_period(self):
+        import subprocess
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.core.calculate(np.ones(20), period=1)
+
+    def test_symbol_snapshot_does_not_assert_unknown_costs(self):
+        metadata = research_metadata()
+        evidence = metadata["symbol_evidence"]
+        self.assertEqual(evidence["digits"], 3)
+        self.assertEqual(evidence["point_from_digits"], .001)
+        self.assertEqual(evidence["contract_size_xau"], 100)
+        self.assertFalse(evidence["commission_confirmed"])
+        self.assertFalse(evidence["slippage_confirmed"])
+        self.assertFalse(evidence["historical_settings_verified"])
+        self.assertFalse(metadata["assumptions"]["TMA_core_missing"])
 
 
 class Execution(unittest.TestCase):

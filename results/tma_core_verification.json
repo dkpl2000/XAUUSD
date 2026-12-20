@@ -1,0 +1,267 @@
+{
+  "status": "passed",
+  "method": "Actual MQL5 core with array-syntax-only C++17 adaptation",
+  "not_mt5_runtime_export": true,
+  "source_sha256": "067eb2ff219c2ffa25ae4e75601aac4ec5ff6e5548485f0a67a4c2603e93d7de",
+  "data_sha256": "c7c3fb15c57f41c6d0d0be3a077504967a3bec642f06766525ca364b70b30686",
+  "locked_manifest_sha256": "bb60e3f28b116937ce420bbe5503ae7bd80b9a7f0f79a2cd82ba8ad463f42a3a",
+  "absolute_tolerance": 1e-09,
+  "cases": [
+    {
+      "tf": 1,
+      "period": 10,
+      "bars": 1083283,
+      "first_valid": 18,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 3,
+      "max_slope_at_sign_difference": 2.2737367544323206e-13
+    },
+    {
+      "tf": 1,
+      "period": 14,
+      "bars": 1083283,
+      "first_valid": 26,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 1,
+      "period": 20,
+      "bars": 1083283,
+      "first_valid": 38,
+      "max_abs_error": 4.547473508864641e-12,
+      "slope_sign_differences": 1,
+      "max_slope_at_sign_difference": 9.094947017729282e-13
+    },
+    {
+      "tf": 3,
+      "period": 10,
+      "bars": 360531,
+      "first_valid": 18,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 3,
+      "period": 14,
+      "bars": 360531,
+      "first_valid": 26,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 3,
+      "period": 20,
+      "bars": 360531,
+      "first_valid": 38,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 5,
+      "period": 10,
+      "bars": 215869,
+      "first_valid": 18,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 5,
+      "period": 14,
+      "bars": 215869,
+      "first_valid": 26,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 5,
+      "period": 20,
+      "bars": 215869,
+      "first_valid": 38,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 15,
+      "period": 10,
+      "bars": 71032,
+      "first_valid": 18,
+      "max_abs_error": 2.7284841053187847e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 15,
+      "period": 14,
+      "bars": 71032,
+      "first_valid": 26,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 15,
+      "period": 20,
+      "bars": 71032,
+      "first_valid": 38,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 60,
+      "period": 10,
+      "bars": 16707,
+      "first_valid": 18,
+      "max_abs_error": 2.7284841053187847e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 60,
+      "period": 14,
+      "bars": 16707,
+      "first_valid": 26,
+      "max_abs_error": 2.7284841053187847e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "tf": 60,
+      "period": 20,
+      "bars": 16707,
+      "first_valid": 38,
+      "max_abs_error": 3.637978807091713e-12,
+      "slope_sign_differences": 0,
+      "max_slope_at_sign_difference": 0.0
+    },
+    {
+      "dataset": "synthetic",
+      "period": 2,
+      "exponent": 1.0,
+      "smooth": 1,
+      "smooth_exponent": 5.0,
+      "bars": 2000,
+      "first_valid": 2,
+      "prefix_invariant": true,
+      "max_abs_error": 1.3642420526593924e-12
+    },
+    {
+      "dataset": "synthetic",
+      "period": 14,
+      "exponent": 0.5,
+      "smooth": 3,
+      "smooth_exponent": 2.0,
+      "bars": 2000,
+      "first_valid": 28,
+      "prefix_invariant": true,
+      "max_abs_error": 1.8189894035458565e-12
+    },
+    {
+      "dataset": "synthetic",
+      "period": 20,
+      "exponent": 2.0,
+      "smooth": 5,
+      "smooth_exponent": 5.0,
+      "bars": 2000,
+      "first_valid": 42,
+      "prefix_invariant": true,
+      "max_abs_error": 2.2737367544323206e-12
+    },
+    {
+      "dataset": "synthetic",
+      "period": 14,
+      "exponent": 1.0,
+      "smooth": 1,
+      "smooth_exponent": 5.0,
+      "bars": 2000,
+      "first_valid": 26,
+      "prefix_invariant": true,
+      "max_abs_error": 1.8189894035458565e-12
+    }
+  ],
+  "locked_reruns": [
+    {
+      "family": "tma",
+      "split": "train",
+      "trades": 307,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "tma",
+      "split": "validation",
+      "trades": 304,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "tma",
+      "split": "test",
+      "trades": 271,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "dual",
+      "split": "train",
+      "trades": 247,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "dual",
+      "split": "validation",
+      "trades": 241,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "dual",
+      "split": "test",
+      "trades": 254,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "channel",
+      "split": "train",
+      "trades": 703,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "channel",
+      "split": "validation",
+      "trades": 739,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "channel",
+      "split": "test",
+      "trades": 661,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "tma_smc",
+      "split": "train",
+      "trades": 263,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "tma_smc",
+      "split": "validation",
+      "trades": 274,
+      "all_trades_unchanged": true
+    },
+    {
+      "family": "tma_smc",
+      "split": "test",
+      "trades": 241,
+      "all_trades_unchanged": true
+    }
+  ],
+  "numeric_comparisons": 5250266,
+  "unchanged_trades": 4505,
+  "max_abs_error": 4.547473508864641e-12
+}

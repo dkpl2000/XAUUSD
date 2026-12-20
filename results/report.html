@@ -8,9 +8,10 @@ th,td{padding:8px 11px;border-bottom:1px solid #35475b;text-align:right}th{backg
 li{margin-bottom:7px}.muted{color:#a4b8cd}
 </style><main><p class="muted">Nghiên cứu định lượng • 20/12/2026 • Tái lập bằng Python / NumPy / Numba</p>
 <h1>XAUUSD: pullback quanh TMA và Dual EMA có lợi thế không?</h1>
-<div class="warn"><b>Không suy ra lợi nhuận tương lai.</b> TMA_Core.mqh bị thiếu; TMA được tái dựng từ mô tả .mq5,
-chưa đối soát buffer MT5. Spread dùng giả định Point=0.001, OHLC là Bid. Không có tick Ask hay thông số broker.
-Kết quả có điều kiện; xem stress Point=0.01 trước khi dùng tiền thật. Không xác minh được nguồn dữ liệu hay múi giờ.</div>
+<div class="warn"><b>Không suy ra lợi nhuận tương lai.</b> Đã đối chiếu toán học với TMA_Core.mqh gốc (chỉ chuyển cú pháp mảng sang C++17): 5,250,266 giá trị, sai số tối đa 4.55e-12; 4,505 lệnh từ cấu hình đã khóa không đổi. Đây không phải export buffer từ MT5; vẫn cần kiểm chứng runtime khi triển khai. Có 4 sai khác dấu dốc gần bằng 0 ở bộ tham số phụ do thứ tự làm tròn; tín hiệu và lệnh của cấu hình đã khóa không đổi.<br>
+Ảnh symbol người dùng cung cấp: Digits=3 → Point=0.001 theo quy ước MT5, contract size=100 XAU, chart theo Bid,
+spread floating. Những thông số này hỗ trợ giả định cơ sở trước đây; không chứng minh cấu hình broker không đổi suốt 2023–2026.
+Commission 0.07 USD/oz/vòng và slippage 0.03 USD/oz/chiều vẫn là giả định. Chưa xác minh nguồn dữ liệu, timezone hay tick Ask.</div>
 <h2>Kết luận ngắn</h2><p><b>0/528 cấu hình vượt cổng sàng lọc đã đặt trước.</b> Các ứng viên bên dưới chỉ để theo dõi, không phải chiến lược đã xác nhận. Không thể từ thí nghiệm này kết luận mọi chiến lược dùng indicator này đều không có lợi thế.<p>M1/M3 có PF trung vị thấp hơn M15 trong miền luật đã thử. TMA M15 + bộ lọc H1 là giả thuyết đáng theo dõi; thêm SMC50 chưa cải thiện kết quả test. Không chuyển sang SELL-only chỉ vì phân rã BUY/SELL trên test khác nhau; đó sẽ là tối ưu sau khi xem test.</p></p>
 <section><table border="1" class="dataframe">
   <thead>
@@ -67,6 +68,18 @@ Kết quả có điều kiện; xem stress Point=0.01 trước khi dùng tiền 
   </tbody>
 </table></section>
 <p>Giá trị best ở hai cột có thể thuộc hai cấu hình khác nhau; không phải một chiến lược kết hợp.</p>
+<h2>Cập nhật sau khi nhận core và ảnh symbol</h2><ul>
+<li>Đã đối chiếu toán học với TMA_Core.mqh gốc (chỉ chuyển cú pháp mảng sang C++17): 5,250,266 giá trị, sai số tối đa 4.55e-12; 4,505 lệnh từ cấu hình đã khóa không đổi. Đây không phải export buffer từ MT5; vẫn cần kiểm chứng runtime khi triển khai. Có 4 sai khác dấu dốc gần bằng 0 ở bộ tham số phụ do thứ tự làm tròn; tín hiệu và lệnh của cấu hình đã khóa không đổi.</li>
+<li>Core dùng ba lượt trailing LWMA (lượt smoothing=1 là bỏ qua), chỉ truy cập i-j; không phải centered TMA.
+Với lịch sử giá không bị broker sửa, nến đã đóng không dùng dữ liệu tương lai. Nến đang chạy có thể đổi giá trị/màu.</li>
+<li>Spread 112 points = 0.112 USD/oz; chi phí spread tương đương 11.20 USD cho 1 lot=100 oz, hoặc 0.112 USD cho 0.01 lot.
+SL cách 1 USD/oz tương đương rủi ro giá 100 USD/lot, trước commission/slippage. Đây không phải giá trị margin.</li>
+<li>Stress point_0.01 được giữ lại để tương thích báo cáo trước, nay nên hiểu là stress spread ×10,
+không phải Point của symbol trong ảnh. Múi giờ file và lịch sử thông số symbol vẫn cần xác nhận.</li>
+<li>Ảnh cho swap long=-468.3 points, short=0, thứ Tư nhân 3. Không đổi luật intraday 20:59 để né swap theo timestamp file;
+chưa mô phỏng swap nếu dữ liệu thiếu khiến lệnh phải đi qua rollover. Không suy ra spread, commission hay slippage thực từ ảnh này.</li>
+<li>Lần cập nhật chỉ xác minh lại công thức và chạy lại cấu hình đã khóa; không mở tìm kiếm mới, không chọn lại theo năm 2026.
+Số liệu cũ không trở thành một mẫu ngoài mẫu mới sau khi kiểm tra lại.</li></ul>
 <h2>1. Dữ liệu và thiết kế kiểm chứng</h2><ul>
 <li>1,083,283 nến M1: 2023-11-30 17:00:00 → 2026-12-18 21:57:00. Không null/trùng/vi phạm OHLC.
 Có 820 khoảng trống trên một phút; không nội suy. time_server bằng time_utc toàn bộ, nhưng điều đó không chứng minh timezone chính xác.</li>
@@ -2998,10 +3011,10 @@ Bốn ứng viên cùng xem trên test nên cũng có rủi ro multiple comparis
   </tbody>
 </table></section>
 <h2>7. Giới hạn và bước triển khai</h2><ol>
-<li>Cần lấy TMA_Core.mqh và export buffer MT5 để đối chiếu từng bar. Công thức mô tả ở repo là trailing double LWMA,
-không phải centered TMA; không có cơ sở nói mã core thực tế không repaint khi chưa có file.</li>
-<li>Cần xác nhận SymbolInfoDouble(SYMBOL_POINT), contract size, commission, timezone, Bid/Ask và ý nghĩa spread M1
-(min/average/last). Báo giá có cả 2 và 3 chữ số, không đủ để chứng minh Point.</li>
+<li>Đã có TMA_Core.mqh và kiểm chứng toán học khi checksum khớp như phần cập nhật. Còn cần export buffer MT5
+để kiểm tra môi trường runtime, indexing và dữ liệu nến tương ứng; không đánh đồng kiểm chứng C++ với chạy terminal MT5.</li>
+<li>Ảnh hỗ trợ Point=0.001, contract size=100 XAU và chart Bid của symbol hiện tại. Còn cần commission,
+timezone, ý nghĩa spread M1 (min/average/last), tick Ask và lịch sử thay đổi đặc tả symbol.</li>
 <li>2026 chỉ là một giai đoạn ngoài mẫu, không phải nhiều lần walk-forward. Dữ liệu test đã mở; thay đổi luật sau đó cần dữ liệu tương lai mới.
 Stress hàng xóm không phải bằng chứng độc lập, các chiến lược có thể tương quan cao; không cộng lợi nhuận các nhóm như một portfolio.</li>
 <li>Chưa tính thanh khoản, requote, latency thực, spread tick cực trị, margin, rounding lot hoặc lỗi broker.
@@ -3011,11 +3024,12 @@ Không kết luận “đã tìm được lợi thế” chỉ vì một PF vư�
 <h2>8. Tái lập và tệp kết quả</h2><p><code>python -m pip install -r requirements.txt</code><br>
 <code>python -m unittest -v test_research.py</code><br>
 <code>python research.py --output results</code><br>
-<code>python verify_results.py</code><br>
+<code>python verify_results.py</code> (cần g++ hỗ trợ C++17; tệp tạm được tạo rồi xóa trong workspace)<br>
 <code>python research.py --report-only --output results</code> (chỉ dựng lại báo cáo, không backtest/chọn lại)</p>
 <p>audit.json: dữ liệu/giả định/checksum; search_train_validation.csv: toàn bộ phép thử; locked_candidates.json: cấu hình khóa;
 finalists.json: kết quả tổng hợp; robustness.csv: stress/hàng xóm; monthly.csv và annual.csv: phân kỳ;
-trades_*: nhật ký từng lệnh; test_daily_cumulative_r.csv: equity đã đóng.</p>
+trades_*: nhật ký từng lệnh; test_daily_cumulative_r.csv: equity đã đóng;
+tma_core_verification.json: checksum, sai số, kiểm tra prefix và chạy lại cấu hình đã khóa.</p>
 <p class="muted">SMC swing logic: dựa trên mã trong repo, ghi nguồn LuxAlgo Smart Money Concepts, CC BY-NC-SA 4.0.
 Phần chuyển thể SMC giữ giấy phép CC BY-NC-SA 4.0, không dùng thương mại khi chưa có quyền phù hợp.
 Không sửa các indicator MQL5 gốc.</p></main></html>

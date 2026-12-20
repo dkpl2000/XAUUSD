@@ -64,5 +64,8 @@
     }
   ],
   "total_trades": 4505,
-  "limitations": "Verifies implementation consistency, not broker/tick realism or TMA core parity."
+  "tma_core_math_verified": true,
+  "tma_core_comparisons": 5250266,
+  "tma_core_max_abs_error": 4.547473508864641e-12,
+  "limitations": "Core math and ledger consistency verified, not MT5 runtime buffers or broker/tick realism."
 }

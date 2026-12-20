@@ -53,7 +53,30 @@
     "flat_at": "20:59 close; timestamps as supplied",
     "risk_cost_cap": 0.3,
     "warmup_bars": 300,
-    "TMA_core_missing": true,
+    "TMA_core_missing": false,
     "time_zone_verified": false
+  },
+  "tma_core_sha256": "067eb2ff219c2ffa25ae4e75601aac4ec5ff6e5548485f0a67a4c2603e93d7de",
+  "symbol_evidence": {
+    "source": "https://www.genspark.ai/api/files/s/NVDmF6XI",
+    "provided_on": "2026-12-20",
+    "digits": 3,
+    "point_from_digits": 0.001,
+    "contract_size_xau": 100,
+    "chart_mode": "Bid",
+    "spread": "floating",
+    "execution": "Market",
+    "filling": "Fill or Kill",
+    "min_volume": 0.01,
+    "max_volume": 200,
+    "volume_step": 0.01,
+    "swap_type": "points",
+    "swap_long_points": -468.3,
+    "swap_short_points": 0,
+    "triple_swap_day": "Wednesday",
+    "historical_settings_verified": false,
+    "commission_confirmed": false,
+    "slippage_confirmed": false,
+    "note": "Current symbol screenshot; no proof that all historical CSV bars used identical settings."
   }
 }

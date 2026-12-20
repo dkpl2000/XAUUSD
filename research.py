@@ -2,7 +2,7 @@
 """Causal XAUUSD research. Run: python research.py [--output results].
 
 Signals are computed on completed bars; execution is always on M1 bid/ask.
-TMA is reconstructed from the .mq5 specification: its included core is absent.
+TMA matches the supplied TMA_Core.mqh formula; verify_results.py checks its math.
 SMC implementation below follows the repo's CC BY-NC-SA 4.0 swing logic.
 """
 from __future__ import annotations
@@ -353,17 +353,35 @@ def grid():
         yield Config(family, tf, htf, session, stop, rr)
 
 
+def research_metadata():
+    """User-supplied symbol snapshot supports current, not all historical, settings."""
+    core_path = ROOT/"TMA_Core.mqh"
+    return {"python": platform.python_version(), "numpy": np.__version__,
+            "pandas": pd.__version__, "splits": SPLITS,
+            "tma_core_sha256": hashlib.sha256(core_path.read_bytes()).hexdigest() if core_path.exists() else None,
+            "symbol_evidence": {
+                "source": "https://www.genspark.ai/api/files/s/NVDmF6XI",
+                "provided_on": "2026-12-20", "digits": 3, "point_from_digits": .001,
+                "contract_size_xau": 100, "chart_mode": "Bid", "spread": "floating",
+                "execution": "Market", "filling": "Fill or Kill",
+                "min_volume": .01, "max_volume": 200, "volume_step": .01,
+                "swap_type": "points", "swap_long_points": -468.3,
+                "swap_short_points": 0, "triple_swap_day": "Wednesday",
+                "historical_settings_verified": False,
+                "commission_confirmed": False, "slippage_confirmed": False,
+                "note": "Current symbol screenshot; no proof that all historical CSV bars used identical settings."},
+            "assumptions": {"ohlc": "bid", "point": .001,
+                            "roundtrip_commission_price": .07, "slippage_per_side_price": .03,
+                            "max_hold_minutes": 120, "flat_at": "20:59 close; timestamps as supplied",
+                            "risk_cost_cap": .3, "warmup_bars": 300,
+                            "TMA_core_missing": not core_path.exists(), "time_zone_verified": False}}
+
+
 def run_research(output):
     output.mkdir(parents=True, exist_ok=True)
     market = Market(ROOT/"XAUUSD_M1.csv.gz")
     audit = market.audit
-    audit.update({"python": platform.python_version(), "numpy": np.__version__,
-                  "pandas": pd.__version__, "splits": SPLITS,
-                  "assumptions": {"ohlc": "bid", "point": .001,
-                                  "roundtrip_commission_price": .07, "slippage_per_side_price": .03,
-                                  "max_hold_minutes": 120, "flat_at": "20:59 close; timestamps as supplied",
-                                  "risk_cost_cap": .3, "warmup_bars": 300,
-                                  "TMA_core_missing": True, "time_zone_verified": False}})
+    audit.update(research_metadata())
     (output/"audit.json").write_text(json.dumps(audit, indent=2), encoding="utf-8")
     rows, last_key, signals = [], None, None
     configs = list(grid())
@@ -481,6 +499,26 @@ def make_report(output, search, finalists, robustness, monthly, audit):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    evidence_path = output/"tma_core_verification.json"
+    core_evidence = json.loads(evidence_path.read_text()) if evidence_path.exists() else {}
+    core_verified = (bool(audit.get("tma_core_sha256")) and
+                     core_evidence.get("status") == "passed" and
+                     core_evidence.get("source_sha256") == audit.get("tma_core_sha256") and
+                     core_evidence.get("data_sha256") == audit.get("data_sha256") and
+                     core_evidence.get("locked_manifest_sha256") == hashlib.sha256(
+                         (output/"locked_candidates.json").read_bytes()).hexdigest())
+    if core_verified:
+        core_status = (f"Đã đối chiếu toán học với TMA_Core.mqh gốc (chỉ chuyển cú pháp mảng sang C++17): "
+                       f"{core_evidence['numeric_comparisons']:,} giá trị, sai số tối đa "
+                       f"{core_evidence['max_abs_error']:.3g}; "
+                       f"{core_evidence['unchanged_trades']:,} lệnh từ cấu hình đã khóa không đổi. "
+                       "Đây không phải export buffer từ MT5; vẫn cần kiểm chứng runtime khi triển khai.")
+        sign_diffs = sum(c.get("slope_sign_differences", 0) for c in core_evidence["cases"])
+        if sign_diffs:
+            core_status += (f" Có {sign_diffs} sai khác dấu dốc gần bằng 0 ở bộ tham số phụ "
+                            "do thứ tự làm tròn; tín hiệu và lệnh của cấu hình đã khóa không đổi.")
+    else:
+        core_status = "Chưa có chứng cứ đối chiếu core phù hợp checksum dữ liệu/mã hiện tại; chạy python verify_results.py."
     curves = pd.read_csv(output/"test_daily_cumulative_r.csv", index_col=0, parse_dates=True)
     fig, ax = plt.subplots(figsize=(11, 4.5))
     for family in curves:
@@ -546,12 +584,25 @@ th,td{{padding:8px 11px;border-bottom:1px solid #35475b;text-align:right}}th{{ba
 li{{margin-bottom:7px}}.muted{{color:#a4b8cd}}
 </style><main><p class="muted">Nghiên cứu định lượng • 20/12/2026 • Tái lập bằng Python / NumPy / Numba</p>
 <h1>XAUUSD: pullback quanh TMA và Dual EMA có lợi thế không?</h1>
-<div class="warn"><b>Không suy ra lợi nhuận tương lai.</b> TMA_Core.mqh bị thiếu; TMA được tái dựng từ mô tả .mq5,
-chưa đối soát buffer MT5. Spread dùng giả định Point=0.001, OHLC là Bid. Không có tick Ask hay thông số broker.
-Kết quả có điều kiện; xem stress Point=0.01 trước khi dùng tiền thật. Không xác minh được nguồn dữ liệu hay múi giờ.</div>
+<div class="warn"><b>Không suy ra lợi nhuận tương lai.</b> {core_status}<br>
+Ảnh symbol người dùng cung cấp: Digits=3 → Point=0.001 theo quy ước MT5, contract size=100 XAU, chart theo Bid,
+spread floating. Những thông số này hỗ trợ giả định cơ sở trước đây; không chứng minh cấu hình broker không đổi suốt 2023–2026.
+Commission 0.07 USD/oz/vòng và slippage 0.03 USD/oz/chiều vẫn là giả định. Chưa xác minh nguồn dữ liệu, timezone hay tick Ask.</div>
 <h2>Kết luận ngắn</h2><p>{conclusion}</p>
 <section>{timeframe_summary.round(4).to_html()}</section>
 <p>Giá trị best ở hai cột có thể thuộc hai cấu hình khác nhau; không phải một chiến lược kết hợp.</p>
+<h2>Cập nhật sau khi nhận core và ảnh symbol</h2><ul>
+<li>{core_status}</li>
+<li>Core dùng ba lượt trailing LWMA (lượt smoothing=1 là bỏ qua), chỉ truy cập i-j; không phải centered TMA.
+Với lịch sử giá không bị broker sửa, nến đã đóng không dùng dữ liệu tương lai. Nến đang chạy có thể đổi giá trị/màu.</li>
+<li>Spread 112 points = 0.112 USD/oz; chi phí spread tương đương 11.20 USD cho 1 lot=100 oz, hoặc 0.112 USD cho 0.01 lot.
+SL cách 1 USD/oz tương đương rủi ro giá 100 USD/lot, trước commission/slippage. Đây không phải giá trị margin.</li>
+<li>Stress point_0.01 được giữ lại để tương thích báo cáo trước, nay nên hiểu là stress spread ×10,
+không phải Point của symbol trong ảnh. Múi giờ file và lịch sử thông số symbol vẫn cần xác nhận.</li>
+<li>Ảnh cho swap long=-468.3 points, short=0, thứ Tư nhân 3. Không đổi luật intraday 20:59 để né swap theo timestamp file;
+chưa mô phỏng swap nếu dữ liệu thiếu khiến lệnh phải đi qua rollover. Không suy ra spread, commission hay slippage thực từ ảnh này.</li>
+<li>Lần cập nhật chỉ xác minh lại công thức và chạy lại cấu hình đã khóa; không mở tìm kiếm mới, không chọn lại theo năm 2026.
+Số liệu cũ không trở thành một mẫu ngoài mẫu mới sau khi kiểm tra lại.</li></ul>
 <h2>1. Dữ liệu và thiết kế kiểm chứng</h2><ul>
 <li>{audit['rows']:,} nến M1: {audit['start']} → {audit['end']}. Không null/trùng/vi phạm OHLC.
 Có {audit['gaps_over_one_minute']} khoảng trống trên một phút; không nội suy. time_server bằng time_utc toàn bộ, nhưng điều đó không chứng minh timezone chính xác.</li>
@@ -595,10 +646,10 @@ Bốn ứng viên cùng xem trên test nên cũng có rủi ro multiple comparis
 <h2>5. Stress test và độ nhạy (chỉ chẩn đoán, không chọn lại)</h2><section>{''.join(cards)}</section>
 <h2>6. Kết quả theo tháng</h2><section>{monthly.round(3).to_html(index=False)}</section>
 <h2>7. Giới hạn và bước triển khai</h2><ol>
-<li>Cần lấy TMA_Core.mqh và export buffer MT5 để đối chiếu từng bar. Công thức mô tả ở repo là trailing double LWMA,
-không phải centered TMA; không có cơ sở nói mã core thực tế không repaint khi chưa có file.</li>
-<li>Cần xác nhận SymbolInfoDouble(SYMBOL_POINT), contract size, commission, timezone, Bid/Ask và ý nghĩa spread M1
-(min/average/last). Báo giá có cả 2 và 3 chữ số, không đủ để chứng minh Point.</li>
+<li>Đã có TMA_Core.mqh và kiểm chứng toán học khi checksum khớp như phần cập nhật. Còn cần export buffer MT5
+để kiểm tra môi trường runtime, indexing và dữ liệu nến tương ứng; không đánh đồng kiểm chứng C++ với chạy terminal MT5.</li>
+<li>Ảnh hỗ trợ Point=0.001, contract size=100 XAU và chart Bid của symbol hiện tại. Còn cần commission,
+timezone, ý nghĩa spread M1 (min/average/last), tick Ask và lịch sử thay đổi đặc tả symbol.</li>
 <li>2026 chỉ là một giai đoạn ngoài mẫu, không phải nhiều lần walk-forward. Dữ liệu test đã mở; thay đổi luật sau đó cần dữ liệu tương lai mới.
 Stress hàng xóm không phải bằng chứng độc lập, các chiến lược có thể tương quan cao; không cộng lợi nhuận các nhóm như một portfolio.</li>
 <li>Chưa tính thanh khoản, requote, latency thực, spread tick cực trị, margin, rounding lot hoặc lỗi broker.
@@ -608,11 +659,12 @@ Không kết luận “đã tìm được lợi thế” chỉ vì một PF vư�
 <h2>8. Tái lập và tệp kết quả</h2><p><code>python -m pip install -r requirements.txt</code><br>
 <code>python -m unittest -v test_research.py</code><br>
 <code>python research.py --output results</code><br>
-<code>python verify_results.py</code><br>
+<code>python verify_results.py</code> (cần g++ hỗ trợ C++17; tệp tạm được tạo rồi xóa trong workspace)<br>
 <code>python research.py --report-only --output results</code> (chỉ dựng lại báo cáo, không backtest/chọn lại)</p>
 <p>audit.json: dữ liệu/giả định/checksum; search_train_validation.csv: toàn bộ phép thử; locked_candidates.json: cấu hình khóa;
 finalists.json: kết quả tổng hợp; robustness.csv: stress/hàng xóm; monthly.csv và annual.csv: phân kỳ;
-trades_*: nhật ký từng lệnh; test_daily_cumulative_r.csv: equity đã đóng.</p>
+trades_*: nhật ký từng lệnh; test_daily_cumulative_r.csv: equity đã đóng;
+tma_core_verification.json: checksum, sai số, kiểm tra prefix và chạy lại cấu hình đã khóa.</p>
 <p class="muted">SMC swing logic: dựa trên mã trong repo, ghi nguồn LuxAlgo Smart Money Concepts, CC BY-NC-SA 4.0.
 Phần chuyển thể SMC giữ giấy phép CC BY-NC-SA 4.0, không dùng thương mại khi chưa có quyền phù hợp.
 Không sửa các indicator MQL5 gốc.</p></main></html>"""
@@ -626,9 +678,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     out = inside_workspace(args.output)
     if args.report_only:
+        audit = json.loads((out/"audit.json").read_text())
+        audit.update(research_metadata())
+        (out/"audit.json").write_text(json.dumps(audit, indent=2), encoding="utf-8")
         make_report(out, pd.read_csv(out/"search_train_validation.csv"),
                     json.loads((out/"finalists.json").read_text()),
-                    pd.read_csv(out/"robustness.csv"), pd.read_csv(out/"monthly.csv"),
-                    json.loads((out/"audit.json").read_text()))
+                    pd.read_csv(out/"robustness.csv"), pd.read_csv(out/"monthly.csv"), audit)
     else:
         run_research(out)
