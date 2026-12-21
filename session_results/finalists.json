@@ -1,0 +1,322 @@
+[
+  {
+    "family": "tma",
+    "signal": "tma_M1_H60_all_sl1_rr1_t14_e50-58",
+    "window": "h02",
+    "stop_price": 5.0,
+    "hold": 120,
+    "hour_mask": 4,
+    "passed_gate": true,
+    "score": 1.4466950577952726,
+    "train": {
+      "n": 134,
+      "net_price": 44.67299999996507,
+      "mean_price": 0.3333805970146647,
+      "net_r": 8.934599999993015,
+      "pf": 1.2398138306436532,
+      "max_dd_price": 23.178000000005454,
+      "win_rate": 0.5447761194029851,
+      "tp_rate": 0.2537313432835821,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "validation": {
+      "n": 140,
+      "net_price": 40.42499999997622,
+      "mean_price": 0.28874999999983014,
+      "net_r": 8.084999999995244,
+      "pf": 1.1372502419066475,
+      "max_dd_price": 26.943000000002016,
+      "win_rate": 0.5357142857142857,
+      "tp_rate": 0.4642857142857143,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "test": {
+      "n": 123,
+      "net_price": 2.7000000000176456,
+      "mean_price": 0.021951219512338582,
+      "net_r": 0.5400000000035291,
+      "pf": 1.0088235294118229,
+      "max_dd_price": 42.799999999996515,
+      "win_rate": 0.5121951219512195,
+      "tp_rate": 0.5121951219512195,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "bootstrap": {
+      "net_r_ci95": [
+        -22.399999999996375,
+        23.160000000004437
+      ],
+      "prob_resampled_net_le_zero": 0.486,
+      "note": "5-day block bootstrap, no multiplicity correction; not an independent holdout."
+    },
+    "buy": {
+      "n": 48,
+      "net_price": 15.2000000000113,
+      "mean_price": 0.3166666666669021,
+      "net_r": 3.04000000000226,
+      "pf": 1.1354723707665964,
+      "max_dd_price": 21.199999999996948,
+      "win_rate": 0.5416666666666666,
+      "tp_rate": 0.5416666666666666,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "sell": {
+      "n": 75,
+      "net_price": -12.499999999993655,
+      "mean_price": -0.16666666666658206,
+      "net_r": -2.499999999998731,
+      "pf": 0.9355005159959042,
+      "max_dd_price": 39.899999999999814,
+      "win_rate": 0.49333333333333335,
+      "tp_rate": 0.49333333333333335,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "net_without_best_5": -21.799999999983626,
+    "gap_exits": 0
+  },
+  {
+    "family": "dual",
+    "signal": "dual_M1_H60_all_sl1_rr1_t14_e50-58",
+    "window": "h15",
+    "stop_price": 8.0,
+    "hold": 240,
+    "hour_mask": 32768,
+    "passed_gate": true,
+    "score": 2.215502596890699,
+    "train": {
+      "n": 114,
+      "net_price": 130.14609999997924,
+      "mean_price": 1.1416324561401687,
+      "net_r": 16.268262499997405,
+      "pf": 1.6279870085063057,
+      "max_dd_price": 29.00830000000535,
+      "win_rate": 0.6929824561403509,
+      "tp_rate": 0.5526315789473685,
+      "ambiguous": 0,
+      "swap_proxy": 1.4049
+    },
+    "validation": {
+      "n": 125,
+      "net_price": 118.15939999998136,
+      "mean_price": 0.9452751999998509,
+      "net_r": 14.76992499999767,
+      "pf": 1.4189079620923875,
+      "max_dd_price": 52.33300000000438,
+      "win_rate": 0.688,
+      "tp_rate": 0.64,
+      "ambiguous": 0,
+      "swap_proxy": 0.9366
+    },
+    "test": {
+      "n": 162,
+      "net_price": 26.80000000002029,
+      "mean_price": 0.16543209876555734,
+      "net_r": 3.3500000000025363,
+      "pf": 1.0560786775476476,
+      "max_dd_price": 72.1999999999827,
+      "win_rate": 0.6358024691358025,
+      "tp_rate": 0.6358024691358025,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "bootstrap": {
+      "net_r_ci95": [
+        -14.238749999996461,
+        20.613125000002945
+      ],
+      "prob_resampled_net_le_zero": 0.3446,
+      "note": "5-day block bootstrap, no multiplicity correction; not an independent holdout."
+    },
+    "buy": {
+      "n": 68,
+      "net_price": 21.20000000001093,
+      "mean_price": 0.3117647058825137,
+      "net_r": 2.6500000000013664,
+      "pf": 1.1090534979424451,
+      "max_dd_price": 31.999999999998096,
+      "win_rate": 0.6470588235294118,
+      "tp_rate": 0.6470588235294118,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "sell": {
+      "n": 94,
+      "net_price": 5.600000000009359,
+      "mean_price": 0.05957446808520595,
+      "net_r": 0.7000000000011699,
+      "pf": 1.0197530864197866,
+      "max_dd_price": 50.39999999998918,
+      "win_rate": 0.6276595744680851,
+      "tp_rate": 0.6276595744680851,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "net_without_best_5": 2.3000000000190184,
+    "gap_exits": 0
+  },
+  {
+    "family": "channel",
+    "signal": "channel_M3_H0_all_sl1_rr1_t14_e50-58",
+    "window": "h06",
+    "stop_price": 8.0,
+    "hold": 240,
+    "hour_mask": 64,
+    "passed_gate": true,
+    "score": 1.5277662858409118,
+    "train": {
+      "n": 166,
+      "net_price": 120.21399999996572,
+      "mean_price": 0.7241807228913598,
+      "net_r": 15.026749999995715,
+      "pf": 1.3814936816515935,
+      "max_dd_price": 24.280000000000094,
+      "win_rate": 0.6204819277108434,
+      "tp_rate": 0.4819277108433735,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "validation": {
+      "n": 179,
+      "net_price": 96.01399999997025,
+      "mean_price": 0.5363910614523478,
+      "net_r": 12.001749999996282,
+      "pf": 1.2136802163196005,
+      "max_dd_price": 61.846000000008054,
+      "win_rate": 0.6368715083798883,
+      "tp_rate": 0.6145251396648045,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "test": {
+      "n": 194,
+      "net_price": 14.600000000024792,
+      "mean_price": 0.07525773195889068,
+      "net_r": 1.825000000003099,
+      "pf": 1.0250342935528547,
+      "max_dd_price": 87.89999999999227,
+      "win_rate": 0.6288659793814433,
+      "tp_rate": 0.6288659793814433,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "bootstrap": {
+      "net_r_ci95": [
+        -19.063124999998266,
+        21.987500000003696
+      ],
+      "prob_resampled_net_le_zero": 0.4476,
+      "note": "5-day block bootstrap, no multiplicity correction; not an independent holdout."
+    },
+    "buy": {
+      "n": 89,
+      "net_price": 59.10000000001218,
+      "mean_price": 0.6640449438203616,
+      "net_r": 7.3875000000015225,
+      "pf": 1.2515964240102728,
+      "max_dd_price": 30.69999999999822,
+      "win_rate": 0.6741573033707865,
+      "tp_rate": 0.6741573033707865,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "sell": {
+      "n": 105,
+      "net_price": -44.49999999998739,
+      "mean_price": -0.4238095238094037,
+      "net_r": -5.5624999999984235,
+      "pf": 0.8722365776629689,
+      "max_dd_price": 85.29999999999478,
+      "win_rate": 0.5904761904761905,
+      "tp_rate": 0.5904761904761905,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "net_without_best_5": -9.89999999997648,
+    "gap_exits": 0
+  },
+  {
+    "family": "tma_smc",
+    "signal": "tma_smc_M3_H0_all_sl1_rr1_t14_e50-58",
+    "window": "s04-08",
+    "stop_price": 8.0,
+    "hold": 240,
+    "hour_mask": 240,
+    "passed_gate": true,
+    "score": 1.1675846253345048,
+    "train": {
+      "n": 246,
+      "net_price": 59.56899999994671,
+      "mean_price": 0.24215040650384842,
+      "net_r": 7.446124999993339,
+      "pf": 1.1084650400581637,
+      "max_dd_price": 50.01900000000481,
+      "win_rate": 0.5813008130081301,
+      "tp_rate": 0.45528455284552843,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "validation": {
+      "n": 265,
+      "net_price": 97.23499999995795,
+      "mean_price": 0.3669245283017281,
+      "net_r": 12.154374999994744,
+      "pf": 1.1417339247476528,
+      "max_dd_price": 44.90700000000715,
+      "win_rate": 0.6226415094339622,
+      "tp_rate": 0.5924528301886792,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "test": {
+      "n": 312,
+      "net_price": 20.800000000041166,
+      "mean_price": 0.06666666666679862,
+      "net_r": 2.6000000000051458,
+      "pf": 1.0221370796083884,
+      "max_dd_price": 112.59999999998828,
+      "win_rate": 0.6282051282051282,
+      "tp_rate": 0.6282051282051282,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "bootstrap": {
+      "net_r_ci95": [
+        -29.287499999995248,
+        33.92656250000602
+      ],
+      "prob_resampled_net_le_zero": 0.4428,
+      "note": "5-day block bootstrap, no multiplicity correction; not an independent holdout."
+    },
+    "buy": {
+      "n": 159,
+      "net_price": 25.100000000024075,
+      "mean_price": 0.15786163522027719,
+      "net_r": 3.1375000000030093,
+      "pf": 1.0534269902086517,
+      "max_dd_price": 77.4000000000011,
+      "win_rate": 0.6352201257861635,
+      "tp_rate": 0.6352201257861635,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "sell": {
+      "n": 153,
+      "net_price": -4.299999999982909,
+      "mean_price": -0.028104575163286984,
+      "net_r": -0.5374999999978636,
+      "pf": 0.990847169008125,
+      "max_dd_price": 86.39999999998619,
+      "win_rate": 0.6209150326797386,
+      "tp_rate": 0.6209150326797386,
+      "ambiguous": 0,
+      "swap_proxy": 0.0
+    },
+    "net_without_best_5": -3.699999999960106,
+    "gap_exits": 0
+  }
+]

@@ -1,0 +1,70 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "family": "tma",
+      "split": "train",
+      "trades": 134
+    },
+    {
+      "family": "tma",
+      "split": "validation",
+      "trades": 140
+    },
+    {
+      "family": "tma",
+      "split": "test",
+      "trades": 123
+    },
+    {
+      "family": "dual",
+      "split": "train",
+      "trades": 114
+    },
+    {
+      "family": "dual",
+      "split": "validation",
+      "trades": 125
+    },
+    {
+      "family": "dual",
+      "split": "test",
+      "trades": 162
+    },
+    {
+      "family": "channel",
+      "split": "train",
+      "trades": 166
+    },
+    {
+      "family": "channel",
+      "split": "validation",
+      "trades": 179
+    },
+    {
+      "family": "channel",
+      "split": "test",
+      "trades": 194
+    },
+    {
+      "family": "tma_smc",
+      "split": "train",
+      "trades": 246
+    },
+    {
+      "family": "tma_smc",
+      "split": "validation",
+      "trades": 265
+    },
+    {
+      "family": "tma_smc",
+      "split": "test",
+      "trades": 312
+    }
+  ],
+  "independent_event_spot_checks": 1408,
+  "independently_replayed_trades": 2160,
+  "event_rate_rows_verified": 47624,
+  "plan_sha256": "078654688b99df59fcaa694affb7643f58c518c40c386a8ba3acc37ae7b2b68b",
+  "limitations": "Verifies implementation, not statistical independence, MT5 runtime or broker realism."
+}

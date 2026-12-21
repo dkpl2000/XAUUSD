@@ -1,0 +1,46 @@
+{
+  "selection": "train>=100, validation>=75, both PF>1.05, both positive; max min(net/(DD+1)), one/family; fallback exploratory",
+  "candidates": [
+    {
+      "family": "tma",
+      "signal": "tma_M1_H60_all_sl1_rr1_t14_e50-58",
+      "window": "h02",
+      "stop_price": 5.0,
+      "hold": 120,
+      "hour_mask": 4,
+      "passed_gate": true,
+      "score": 1.4466950577952726
+    },
+    {
+      "family": "dual",
+      "signal": "dual_M1_H60_all_sl1_rr1_t14_e50-58",
+      "window": "h15",
+      "stop_price": 8.0,
+      "hold": 240,
+      "hour_mask": 32768,
+      "passed_gate": true,
+      "score": 2.215502596890699
+    },
+    {
+      "family": "channel",
+      "signal": "channel_M3_H0_all_sl1_rr1_t14_e50-58",
+      "window": "h06",
+      "stop_price": 8.0,
+      "hold": 240,
+      "hour_mask": 64,
+      "passed_gate": true,
+      "score": 1.5277662858409118
+    },
+    {
+      "family": "tma_smc",
+      "signal": "tma_smc_M3_H0_all_sl1_rr1_t14_e50-58",
+      "window": "s04-08",
+      "stop_price": 8.0,
+      "hold": 240,
+      "hour_mask": 240,
+      "passed_gate": true,
+      "score": 1.1675846253345048
+    }
+  ],
+  "test_year_is_exploratory_replication": true
+}

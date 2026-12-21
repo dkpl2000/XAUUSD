@@ -222,7 +222,7 @@ def run(output):
     output.mkdir(parents=True, exist_ok=True)
     market = Market(ROOT/"XAUUSD_M1.csv.gz")
     minute = market.hour*60+market.minute
-    weekday = market.idx.weekday.to_numpy(np.int64)
+    weekday = market.idx.day_of_week.to_numpy(np.int64)
     ends = segment_ends(market.ts)
     bounds = {s: tuple(int(market.idx.searchsorted(pd.Timestamp(v))) for v in period) for s, period in SPLITS.items()}
     configs = list(signal_configs())
@@ -338,8 +338,121 @@ def run(output):
                 diagnostic.append({"signal": cfg.key, "family": cfg.family, "tf": cfg.tf, "htf": cfg.htf,
                                    "window": window, "split": split, **trade_metrics(a, 5.)})
     pd.DataFrame(diagnostic).to_csv(output/"fixed_sl5_hold120_by_window.csv", index=False)
+    verify_outputs(output)
     make_report(output)
     print("Saved", output, flush=True)
+
+
+def verify_outputs(output):
+    """Independent vectorized replay of every published candidate trade."""
+    market = Market(ROOT/"XAUUSD_M1.csv.gz")
+    configs = list(signal_configs())
+    candidates = json.loads((output/"finalists.json").read_text())
+    clock = market.hour*60+market.minute
+    checked = []
+    for candidate in candidates:
+        cfg = next(c for c in configs if c.key == candidate["signal"])
+        signal, _ = market.signals(cfg)
+        for split, period in SPLITS.items():
+            frame = pd.read_csv(output/f"trades_{cfg.family}_{split}.csv", parse_dates=["entry_time", "exit_time"])
+            split_last = int(market.idx.searchsorted(pd.Timestamp(period[1])))-1
+            previous = -1
+            for row in frame.itertuples():
+                a, b, side = int(row.entry_i), int(row.exit_i), int(row.side)
+                assert previous < a <= b
+                previous = b
+                assert row.entry_time == market.idx[a] and row.exit_time == market.idx[b]
+                assert pd.Timestamp(period[0]) <= row.entry_time <= row.exit_time < pd.Timestamp(period[1])
+                assert side == signal[a]
+                assert candidate["hour_mask"] & (1 << int(market.hour[a]))
+                assert not 1245 <= clock[a] < 1385
+                assert market.spread[a]*.001+.13 <= .3*candidate["stop_price"]
+                entry = market.ohlc[a, 0]+(market.spread[a]*.001 if side == 1 else 0)+side*.03
+                assert abs(entry-row.entry) < 1e-8
+                sl, tp = entry-side*candidate["stop_price"], entry+side*TARGET
+                quotes = market.ohlc[a:b+1].copy()
+                if side == -1:
+                    quotes += market.spread[a:b+1, None]*.001
+                op, high, low, close = quotes.T
+                gap = np.r_[False, np.diff(market.ts[a:b+1]) != 60]
+                stop_open = op <= sl if side == 1 else op >= sl
+                tp_open = op >= tp if side == 1 else op <= tp
+                stop = low <= sl if side == 1 else high >= sl
+                target = high >= tp if side == 1 else low <= tp
+                timed = market.ts[a:b+1]-market.ts[a] >= candidate["hold"]*60
+                cut = (clock[a:b+1] >= 1245) & (clock[a:b+1] < 1385)
+                terminal = np.zeros(b-a+1, bool)
+                terminal[-1] = b == split_last
+                events = np.flatnonzero(stop_open | tp_open | gap | timed | cut | stop | target | terminal)
+                assert len(events) and events[0] == b-a
+                k, ambiguity = b-a, 0
+                if stop_open[k]:
+                    expected, reason = op[k]-side*.03, 1
+                elif tp_open[k]:
+                    expected, reason = tp-side*.03, 2
+                elif gap[k]:
+                    expected, reason = op[k]-side*.03, 5
+                elif timed[k]:
+                    expected, reason = op[k]-side*.03, 3
+                elif cut[k]:
+                    expected, reason = op[k]-side*.03, 4
+                elif stop[k]:
+                    expected, reason, ambiguity = sl-side*.03, 1, int(target[k])
+                elif target[k]:
+                    expected, reason = tp-side*.03, 2
+                else:
+                    expected, reason = close[k]-side*.03, 6
+                swap = 0.
+                if gap[k] and market.ts[b]-market.ts[b-1] > 1800 and side == 1:
+                    swap = .4683*(3 if market.idx[b-1].day_of_week == 2 else 1)
+                assert abs(row.exit-expected) < 1e-8
+                assert row.reason == reason and row.ambiguous == ambiguity
+                assert abs(row.swap_proxy-swap) < 1e-8
+                assert abs(row.pnl_price-(side*(expected-entry)-.07-swap)) < 1e-8
+            assert len(frame) == candidate[split]["n"]
+            assert abs(frame.pnl_price.sum()-candidate[split]["net_price"]) < 1e-8
+            checked.append({"family": cfg.family, "split": split, "trades": len(frame)})
+    events = pd.read_csv(output/"event_rates.csv.gz")
+    assert ((events.n_complete+events.n_censored) == events.n_all).all()
+    for col in ("raw_hit_rate", "executable_hit_rate", "opposite_raw_hit_rate"):
+        assert events[col].dropna().between(0, 1).all()
+    np.testing.assert_allclose(events.directional_excess,
+                               events.raw_hit_rate-events.opposite_raw_hit_rate,
+                               rtol=0, atol=1e-12, equal_nan=True)
+    keys = ["signal", "split", "side", "horizon"]
+    hourly = events[events.kind == "hour"].groupby(keys)[["n_all", "n_complete"]].sum().sort_index()
+    total = events[(events.kind == "session") & (events.window == "all")].set_index(keys)[["n_all", "n_complete"]].sort_index()
+    pd.testing.assert_frame_equal(hourly, total, check_dtype=False)
+    # Spot-check raw event mechanics independently with direct NumPy slices.
+    ends = segment_ends(market.ts)
+    event_spots = 0
+    for cfg in configs:
+        signal, _ = market.signals(cfg)
+        available = np.flatnonzero(signal)
+        chosen = available[np.linspace(0, len(available)-1, min(8, len(available)), dtype=int)]
+        for i in chosen:
+            result_rows = event_study(market.ohlc, market.spread*.001, signal, np.array([i]),
+                                      ends, 0, len(market.idx), np.array(HORIZONS, np.int64))
+            for r, horizon in zip(result_rows, HORIZONS):
+                end = min(i+horizon-1, ends[i], len(market.idx)-1)
+                op = market.ohlc[i, 0]
+                high, low = market.ohlc[i:end+1, 1], market.ohlc[i:end+1, 2]
+                fav = high-op if signal[i] == 1 else op-low
+                adv = op-low if signal[i] == 1 else high-op
+                assert r[3] == int(end == i+horizon-1)
+                assert r[4] == int(np.max(fav) >= TARGET)
+                assert r[6] == int(np.max(adv) >= TARGET)
+                assert abs(r[7]-max(0., np.max(fav))) < 1e-9
+                assert abs(r[8]-max(0., np.max(adv))) < 1e-9
+                event_spots += 1
+    result = {"status": "passed", "checks": checked,
+              "independent_event_spot_checks": event_spots,
+              "independently_replayed_trades": sum(x["trades"] for x in checked),
+              "event_rate_rows_verified": len(events),
+              "plan_sha256": hashlib.sha256((output/"plan.json").read_bytes()).hexdigest(),
+              "limitations": "Verifies implementation, not statistical independence, MT5 runtime or broker realism."}
+    (output/"verification.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(json.dumps(result, indent=2))
 
 
 def make_report(output):
@@ -391,6 +504,20 @@ def make_report(output):
                        f"Bỏ 5 lệnh tốt nhất: {f['net_without_best_5']:.2f} USD/oz. Gap exits: {f['gap_exits']}.</p>"
                        + matched.round(4).to_html(index=False)
                        + stress[stress.family == f["family"]].round(4).to_html(index=False))
+    # Compact CSV extracts are convenient for spreadsheet users.
+    overview = events[(events.window == "all") & (events.side == "both")]
+    overview.to_csv(output/"timeframe_hit_summary.csv", index=False)
+    focus = events[((events.tf == 15) & (events.htf == 60) & events.family.isin(["tma", "dual"])) &
+                   (events.side == "both") & (events.horizon == 120)]
+    focus.to_csv(output/"hourly_session_focus.csv", index=False)
+    positive_ci = sum(f["bootstrap"]["net_r_ci95"][0] > 0 for f in final)
+    result_note = (f"Trong {len(final)} ứng viên khóa từ train/validation, có {positive_ci} ứng viên "
+                   "có CI95 netR năm2026 nằm hoàn toàn trên0. Đây vẫn không phải kiểm định độc lập sau khi thử nhiều cấu hình.")
+    if positive_ci == 0:
+        result_note += " <b>Chưa có bằng chứng đủ vững để gọi một giờ/phiên là có lợi thế xác nhận.</b>"
+    result_note += ("<p>Với TP5 và SL8, nếu chỉ thoát TP hoặc SL, lợi nhuận ròng cơ sở là +4.90 hoặc −8.10 USD/oz; "
+                    "tỷ lệ TP hòa vốn khoảng62.31%. Vì vậy tỷ lệ thắng63–64% vẫn chỉ đem lại lợi thế rất mỏng. "
+                    "Với SL5, ngưỡng tương ứng khoảng51%. Thoát theo thời gian sẽ làm công thức nhị phân này không còn đủ.</p>")
     # Readable 4-hour event table. Other families/TFs/individual hours are in CSV.
     e = events[(events.tf == 15) & (events.htf == 60) & (events.kind == "session") &
                (events.side == "both") & (events.horizon == 120)]
@@ -406,6 +533,9 @@ th,td{{padding:7px;border-bottom:1px solid #35475b;text-align:right}}th{{backgro
 <div class="warn"><b>2026 đã được xem ở nghiên cứu trước, không còn là mẫu test mù.</b>
 Kết quả giờ/phiên mới là giả thuyết cần forward-test. Không đồng nhất tỷ lệ chạm +5 cao với lợi thế hay lợi nhuận sau SL/phí.
 Timestamp CSV chưa xác nhận timezone/DST: không gọi các cửa sổ dưới đây là London/New York chính thức.</div>
+<h2>Kết luận ngắn</h2><p>{result_note}</p>
+<p>Tỷ lệ chạm5 tăng đáng kể từ giai đoạn2023–2024 sang2026, nhưng tỷ lệ giá đi ngược5 cũng tăng.
+Không được quy toàn bộ chênh lệch theo năm cho chất lượng indicator hoặc ưu thế phiên. Xem directional_excess và số mẫu.</p>
 <h2>1. Thiết kế và định nghĩa</h2><ul>
 <li>TP người dùng yêu cầu: giá XAUUSD chênh thuận chiều <b>5 USD/oz</b>, không phải 5 USD tài khoản.
 Lot=100 oz: chênh giá 5 tương đương 500 USD/lot hoặc 5 USD/0.01 lot, trước phí.</li>
@@ -447,7 +577,9 @@ Không kết luận lợi thế xác nhận chỉ vì PF hoặc hit rate cao; ki
 <p>plan.json: phạm vi đã đặt trước; event_rates.csv.gz: tỷ lệ theo giờ/phiên, khung, chiều và năm;
 search_train_validation.csv.gz: toàn bộ phép thử thực thi; locked_candidates.json: cấu hình khóa;
 fixed_sl5_hold120_by_window.csv: đối chiếu giờ/phiên với cùng SL5/hold120, không được dùng để chọn lại trên2026;
-finalists.json, stress.csv, annual.csv, trades_*: kết quả và nhật ký từng lệnh.</p>
+hourly_session_focus.csv: bảng dễ đọc cho TMA/Dual M15/H1, horizon120; timeframe_hit_summary.csv: tổng quan các khung;
+finalists.json, stress.csv, annual.csv, trades_*: kết quả và nhật ký từng lệnh;
+verification.json: đối soát độc lập từng lệnh, cơ chế event và tổng số mẫu theo giờ.</p>
 <p>Core TMA đã kiểm tra toán học ở vòng trước; chưa xuất buffer runtime MT5. Không sửa các indicator MQL5 gốc.
 SMC adaptation từ repo/LuxAlgo CC BY-NC-SA4.0: phần chuyển thể giữ điều kiện phi thương mại/chia sẻ tương tự.</p></main></html>'''
     (output/"report.html").write_text(html, encoding="utf-8")
@@ -456,10 +588,14 @@ SMC adaptation từ repo/LuxAlgo CC BY-NC-SA4.0: phần chuyển thể giữ đi
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default=str(ROOT/"session_results"))
-    parser.add_argument("--report-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--report-only", action="store_true")
+    mode.add_argument("--verify-only", action="store_true")
     args = parser.parse_args()
     output = inside_workspace(args.output)
-    if args.report_only:
+    if args.verify_only:
+        verify_outputs(output)
+    elif args.report_only:
         make_report(output)
     else:
         run(output)
