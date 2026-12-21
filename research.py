@@ -213,7 +213,14 @@ class Market:
             long &= mapped.fast > mapped.slow
             short &= mapped.fast < mapped.slow
         hours = b.index.hour
-        session = ((hours >= 7) & (hours < 20)) if cfg.session == "day" else ((hours >= 1) & (hours < 20))
+        if cfg.session == "all":
+            session = np.ones(len(b), dtype=bool)
+        elif cfg.session == "day":
+            session = (hours >= 7) & (hours < 20)
+        elif cfg.session == "wide":
+            session = (hours >= 1) & (hours < 20)
+        else:
+            raise ValueError(f"Unknown session: {cfg.session}")
         direction = np.select([long & ready & session, short & ready & session], [1, -1], 0).astype(np.int8)
         # Exact next-open match: never backfill a signal over a market gap.
         positions = self.idx.get_indexer(b.index)
