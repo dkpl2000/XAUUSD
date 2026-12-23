@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "scope": "Data audit/artifact consistency only; no EX5 backtest or trading correctness verification.",
+  "checks": [
+    "Independent standard-library streaming scan matches pandas audit row counts, dates, OHLC checks and gap count.",
+    "Independent spread gate counts match both digit scenarios.",
+    "Yearly row totals match independently scanned CSV.",
+    "Gap export contains exactly 820 rows.",
+    "No native performance metric is fabricated; all absent metrics are null."
+  ]
+}

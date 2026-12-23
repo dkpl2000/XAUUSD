@@ -1,0 +1,419 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Imperion Gold — Kiểm định & chuẩn bị backtest</title><style>
+@page { size:A4; margin:18mm 15mm 18mm; @bottom-right { content:counter(page) " / " counter(pages); font:9pt sans-serif; color:#64748b; } }
+* { box-sizing:border-box; } body { font-family:"DejaVu Sans",sans-serif; color:#172033; background:#eef2f6; margin:0; line-height:1.65; font-size:14px; }
+main { max-width:1040px; padding:48px 52px; margin:28px auto; background:white; border-top:6px solid #a87c23; box-shadow:0 8px 35px #17203312; }
+h1,h2,h3 { line-height:1.3; color:#1d3044; } h1 { font-size:30px; } h2 { margin-top:36px; border-bottom:1px solid #d8e0e8; padding-bottom:9px; font-size:22px; } h3 { font-size:17px; margin-top:25px; }
+blockquote { margin:24px 0; padding:12px 20px; border-left:4px solid #b86c16; background:#fff6e8; color:#733d10; }
+table { border-collapse:collapse; width:100%; font-size:12px; margin:20px 0; } th { text-align:left; background:#eaf0f5; } th,td { padding:9px; border:1px solid #d8e0e8; vertical-align:top; } tr:nth-child(even) td { background:#f8fafc; }
+code { background:#f0f3f7; padding:2px 4px; border-radius:3px; font-size:.9em; overflow-wrap:anywhere; } li { margin:7px 0; } a { color:#126493; } strong { color:#172b43; }
+@media print { body { background:white; font-size:9pt; } main { margin:0; padding:0; max-width:none; border:0; box-shadow:none; } h1 { font-size:21pt; } h2 { font-size:14pt; margin-top:22px; break-after:avoid; } h3 { font-size:11pt; break-after:avoid; } table { font-size:8pt; } th,td { padding:5px; } tr { break-inside:avoid; } blockquote { padding:8px 12px; } p { orphans:3; widows:3; } }
+</style></head><body><main><h1 id="imperion-gold-bao-cao-kiem-inh-va-chuan-bi-backtest">Imperion Gold — Báo cáo kiểm định và chuẩn bị backtest</h1>
+<p><strong>Ngày lập:</strong> 23/12/2026</p>
+<p><strong>Đối tượng yêu cầu:</strong> <code>Imperion Gold.ex5</code>, XAUUSD M30, dữ liệu <code>XAUUSD_M1.csv.gz</code></p>
+<p><strong>Trạng thái:</strong> <strong>CHƯA CHẠY ĐƯỢC BACKTEST EX5 TRONG MT5.</strong></p>
+<blockquote>
+<p>Đây là báo cáo kiểm định toàn bộ dữ liệu và đọc tĩnh mã <code>Imperion Gold.mq5</code> đi kèm, không phải kết quả giao dịch của EX5. Môi trường Linux hiện tại không có MT5 Strategy Tester, MetaTester, terminal64.exe hoặc Wine trong PATH; thư mục /opt cũng không có bản cài MT5. Không có lần thực thi EA native nào trong phiên này. Không tạo lệnh giao dịch, equity curve hay lợi nhuận giả lập để thay thế kết quả còn thiếu.</p>
+</blockquote>
+<h2 id="1-ket-luan-ieu-hanh">1. Kết luận điều hành</h2>
+<ol>
+<li>Dữ liệu có <strong>1.083.283 nến M1</strong>, từ <strong>30/11/2023 17:00</strong> đến <strong>18/12/2026 21:57</strong>, theo timestamp trong tệp. Không có trường rỗng, timestamp trùng, thứ tự thời gian ngược hoặc OHLC không hợp lệ theo các phép kiểm tra đã chạy.</li>
+<li>Có <strong>820 khoảng cách giữa hai bản ghi lớn hơn một phút</strong>. Chưa thể kết luận là lỗi dữ liệu: có thể gồm cuối tuần, ngày lễ, giờ nghỉ broker và thiếu bản ghi thực sự. Không forward-fill các khoảng này.</li>
+<li>Dữ liệu giá có phần lẻ cần ba chữ số thập phân. Hồ sơ <code>results/audit.json</code> có sẵn cũng ghi <code>Digits=3</code>, <code>Point=0.001</code>, contract size 100. Đây là bằng chứng phụ, <strong>chưa xác minh lại ảnh symbol gốc và thông số broker trong toàn bộ lịch sử</strong>.</li>
+<li>Theo MQ5, với cấu hình 3 digits, SL ban đầu cách giá vào <strong>42 USD/oz</strong>, TP <strong>5 USD/oz</strong>, ngưỡng spread <strong>nhỏ hơn 0,600 USD/oz</strong>. EA có trailing stop; khi sửa SL thành công, yêu cầu sửa lệnh đặt <strong>TP=0</strong>, tức xóa TP cũ. Vì vậy không thể đánh giá EA bằng mô hình cố định TP 5 / SL 42 đơn giản.</li>
+<li>Mặc định <code>RiskFive</code> <strong>không</strong> định cỡ lot từ khoản lỗ thực tế đến SL. Cần kiểm định rủi ro bằng tick value/contract size, commission, trượt giá và lot tối thiểu thay vì chỉ tin tên chế độ “5%”.</li>
+<li><strong>Chưa có cơ sở kết luận EA có lãi, đạt yêu cầu drawdown hay nên chạy tiền thật.</strong> Muốn hoàn tất yêu cầu phải chạy chính EX5 trong MT5 và lấy báo cáo Strategy Tester cùng nhật ký/deal history.</li>
+</ol>
+<h2 id="2-ket-qua-hieu-suat-chua-co-khong-phai-bang-0">2. Kết quả hiệu suất: chưa có, không phải bằng 0</h2>
+<table>
+<thead>
+<tr>
+<th>Chỉ số</th>
+<th>Kết quả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trạng thái chạy EX5</td>
+<td>Chưa chạy — thiếu runtime MT5</td>
+</tr>
+<tr>
+<td>Số lệnh</td>
+<td>Chưa xác định</td>
+</tr>
+<tr>
+<td>Lợi nhuận ròng / tỷ suất sinh lời</td>
+<td>Chưa xác định</td>
+</tr>
+<tr>
+<td>Profit factor / expectancy / win rate</td>
+<td>Chưa xác định</td>
+</tr>
+<tr>
+<td>Drawdown equity / balance</td>
+<td>Chưa xác định</td>
+</tr>
+<tr>
+<td>Chuỗi thua / lệnh lỗ lớn nhất</td>
+<td>Chưa xác định</td>
+</tr>
+<tr>
+<td>Commission / swap / slippage đã trả</td>
+<td>Chưa xác định</td>
+</tr>
+<tr>
+<td>Chất lượng mô hình hóa MT5</td>
+<td>Chưa có báo cáo tester</td>
+</tr>
+</tbody>
+</table>
+<p>Trong <code>audit.json</code>, các chỉ số này được ghi <code>null</code>, không phải <code>0</code>. Các báo cáo đã có trong <code>results/</code> và <code>session_results/</code> nghiên cứu chiến lược khác; không dùng chúng làm kết quả của Imperion Gold.</p>
+<h2 id="3-kiem-inh-du-lieu">3. Kiểm định dữ liệu</h2>
+<h3 id="31-cau-truc-va-tinh-toan-ven">3.1. Cấu trúc và tính toàn vẹn</h3>
+<p>Tệp gồm <code>time_server,time_utc,open,high,low,close,tick_volume,spread,real_volume</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Hạng mục</th>
+<th style="text-align: right;">Kết quả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Số bản ghi</td>
+<td style="text-align: right;">1.083.283</td>
+</tr>
+<tr>
+<td>Giá thấp nhất / cao nhất</td>
+<td style="text-align: right;">1.973,000 / 5.595,362</td>
+</tr>
+<tr>
+<td>Trường rỗng</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Timestamp trùng / thời gian đi lùi</td>
+<td style="text-align: right;">0 / 0</td>
+</tr>
+<tr>
+<td>Timestamp có giây khác 0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OHLC sai cấu trúc hoặc giá không dương</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Spread âm</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Tick volume nhỏ nhất</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>Bản ghi có real_volume khác 0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Nến M30 không rỗng sau nhóm theo mốc 00/30 phút</td>
+<td style="text-align: right;">36.228</td>
+</tr>
+<tr>
+<td>Nến M30 có đủ 30 bản ghi M1</td>
+<td style="text-align: right;">34.815</td>
+</tr>
+<tr>
+<td>Nến M30 không rỗng nhưng ít hơn 30 bản ghi M1</td>
+<td style="text-align: right;">1.413</td>
+</tr>
+</tbody>
+</table>
+<p>Đây là kiểm tra cấu trúc, không xác nhận dữ liệu khớp giá của nhà cung cấp độc lập hoặc khớp từng tick thực tế. <code>real_volume=0</code> không chứng minh không có giao dịch; đây không phải dữ liệu khối lượng sàn đã xác thực.</p>
+<p>Hai cột thời gian bằng nhau ở mọi dòng, <strong>không đủ để chứng minh timezone thực là UTC</strong>. Cần xác nhận server time và lịch DST với nơi xuất dữ liệu. Điều này đặc biệt quan trọng vì EA phân lịch theo số nến H1 thực tế trong tuần.</p>
+<h3 id="32-khoang-trong-thoi-gian">3.2. Khoảng trống thời gian</h3>
+<table>
+<thead>
+<tr>
+<th>Khoảng cách giữa hai bản ghi</th>
+<th style="text-align: right;">Số lần</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Trên 1 phút đến 10 phút</td>
+<td style="text-align: right;">92</td>
+</tr>
+<tr>
+<td>Trên 10 phút, dưới 6 giờ</td>
+<td style="text-align: right;">565</td>
+</tr>
+<tr>
+<td>Từ 6 giờ trở lên</td>
+<td style="text-align: right;">163</td>
+</tr>
+<tr>
+<td>Tổng</td>
+<td style="text-align: right;">820</td>
+</tr>
+</tbody>
+</table>
+<p>Danh sách đầy đủ trong <code>gaps.csv</code>. Phải đối chiếu từng khoảng với lịch giao dịch lịch sử. Không được gọi tất cả là “missing data”, cũng không tự tạo nến trong giờ thị trường đóng cửa. Con số 1.413 nến M30 thiếu 30 dòng cũng có thể gồm nến một phần do phiên giao dịch.</p>
+<h3 id="33-spread-va-nguy-co-cau-hinh-sai-digits">3.3. Spread và nguy cơ cấu hình sai digits</h3>
+<p>Giả sử spread trong CSV được lưu bằng <strong>broker points</strong> và <code>Point=0.001</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Thống kê</th>
+<th style="text-align: right;">Points</th>
+<th style="text-align: right;">USD/oz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Min</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">0,044</td>
+</tr>
+<tr>
+<td>Trung bình</td>
+<td style="text-align: right;">136,763</td>
+<td style="text-align: right;">0,136763</td>
+</tr>
+<tr>
+<td>Trung vị</td>
+<td style="text-align: right;">112</td>
+<td style="text-align: right;">0,112</td>
+</tr>
+<tr>
+<td>P90</td>
+<td style="text-align: right;">196</td>
+<td style="text-align: right;">0,196</td>
+</tr>
+<tr>
+<td>P95</td>
+<td style="text-align: right;">200</td>
+<td style="text-align: right;">0,200</td>
+</tr>
+<tr>
+<td>P99</td>
+<td style="text-align: right;">255</td>
+<td style="text-align: right;">0,255</td>
+</tr>
+<tr>
+<td>Max</td>
+<td style="text-align: right;">2.800</td>
+<td style="text-align: right;">2,800</td>
+</tr>
+</tbody>
+</table>
+<p>Mã nguồn tính <code>maxSpreadPoints = round(InpMaxSpread × 100) × pointScale</code>, rồi loại nếu <code>spread &gt;= maxSpreadPoints</code>.</p>
+<ul>
+<li><strong>3 digits:</strong> <code>pointScale=10</code>, ngưỡng là <strong>600 points</strong>, tương đương <strong>0,600 USD/oz</strong>. Có <strong>1.082.945/1.083.283 dòng = 99,9688%</strong> qua riêng bộ lọc spread; <strong>338 dòng</strong> bị loại.</li>
+<li><strong>Nếu nhập sai sang symbol 2 digits nhưng giữ nguyên số spread trong CSV:</strong> ngưỡng còn <strong>60 points</strong>. Chỉ <strong>39.815 dòng = 3,6754%</strong> qua; không dòng nào trong 2025–2026 qua. Đây là <strong>kịch bản sai đơn vị</strong>, không phải kết quả backtest trên symbol 2 digits đúng chuẩn.</li>
+<li>Ở symbol 2 digits đúng chuẩn, 0,600 vẫn tương đương 60 points, nhưng phải đổi lại số points để giữ spread kinh tế tương ứng; không chép nguyên cột spread 3 digits. Đồng thời làm tròn giá về 2 digits còn làm thay đổi dữ liệu giá gốc.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Năm, theo dữ liệu hiện có</th>
+<th style="text-align: right;">Nến M1</th>
+<th style="text-align: right;">Spread trung vị (points)</th>
+<th style="text-align: right;">Qua ngưỡng 600</th>
+<th style="text-align: right;">Tỷ lệ qua</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2023, từ 30/11</td>
+<td style="text-align: right;">28.947</td>
+<td style="text-align: right;">160</td>
+<td style="text-align: right;">28.923</td>
+<td style="text-align: right;">99,9171%</td>
+</tr>
+<tr>
+<td>2024</td>
+<td style="text-align: right;">358.271</td>
+<td style="text-align: right;">112</td>
+<td style="text-align: right;">357.992</td>
+<td style="text-align: right;">99,9221%</td>
+</tr>
+<tr>
+<td>2025</td>
+<td style="text-align: right;">353.136</td>
+<td style="text-align: right;">112</td>
+<td style="text-align: right;">353.115</td>
+<td style="text-align: right;">99,9941%</td>
+</tr>
+<tr>
+<td>2026, đến 18/12</td>
+<td style="text-align: right;">342.929</td>
+<td style="text-align: right;">168</td>
+<td style="text-align: right;">342.915</td>
+<td style="text-align: right;">99,9959%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tỷ lệ qua spread không phải tỷ lệ vào lệnh, win rate hay lợi nhuận.</strong> EA còn các điều kiện giờ, RSI, giá kích hoạt, ATR ratio, cooldown và trạng thái vị thế. Spread ghi theo nến cũng chưa được xác minh đại diện cho toàn bộ tick trong phút đó.</p>
+<h2 id="4-nhung-gi-ma-mq5-i-kem-cho-thay">4. Những gì mã MQ5 đi kèm cho thấy</h2>
+<p><strong>Giới hạn:</strong> chưa xác minh EX5 được biên dịch từ đúng MQ5 này. Các nhận xét sau chỉ áp dụng chắc chắn cho mã nguồn đã đọc, không phải chứng nhận hành vi binary. Không sửa EA gốc, không giải mã hoặc dịch ngược EX5.</p>
+<h3 id="41-tin-hieu-va-lich-hoat-ong">4.1. Tín hiệu và lịch hoạt động</h3>
+<ul>
+<li>Có <strong>148 setup</strong> theo giờ giao dịch trong tuần; nhiều setup có thể dùng cùng một giờ. Thứ tự setup có ý nghĩa.</li>
+<li>RSI, ATR và vùng high/low đều dùng <strong>M30</strong>, kể cả khi gắn nhầm EA sang chart khác. Vẫn nên chạy tester đúng M30 theo hướng dẫn.</li>
+<li>RSI và ATR đọc <strong>nến đang hình thành, shift 0</strong> (<code>ReadIndicator</code>, dòng 254–269). Sáu setup có vùng high/low bắt đầu ở shift 0. Chỉ đánh giá trên nến đóng sẽ làm thay đổi chiến lược; không phải bản sao nguyên trạng của EA.</li>
+<li><code>TradingHour</code> đếm <strong>nến H1 thực tế từ đầu nến W1</strong>, không phải công thức cố định “thứ × 24 + giờ” (dòng 281–293). Sai lịch phiên hoặc tự thêm nến có thể dịch toàn bộ lịch setup.</li>
+<li>Mở lệnh trong ngày làm việc, từ <strong>00:11 đến trước 22:55</strong> theo <code>TimeCurrent</code> và còn phải qua <code>BrokerSession</code> (dòng 296–319). Đây là hạn chế <strong>vào lệnh</strong>, không phải quy tắc đóng hết vị thế lúc 22:55.</li>
+<li>Khi tick bắt đầu có vị thế được quản lý, <code>OnTick</code> chỉ trailing; nếu không có mới kiểm tra vào lệnh. Có các kiểm tra lệnh vừa mở và cooldown khoảng 5 phút quanh lần vào/thoát. Không thấy cơ chế nhân lot theo chuỗi thua trong <code>Lots()</code>; điều này không thay thế kiểm thử lịch sử và tình huống lỗi.</li>
+</ul>
+<h3 id="42-sl-tp-va-trailing">4.2. SL, TP và trailing</h3>
+<p>Với <code>Digits=3</code>, <code>Point=0.001</code>, <code>pointScale=10</code>:</p>
+<ul>
+<li>SL ban đầu: <code>4200 × 10 × 0.001 = 42 USD/oz</code>.</li>
+<li>TP ban đầu: <code>500 × 10 × 0.001 = 5 USD/oz</code>.</li>
+<li>Trailing tính giá kích hoạt từ <strong>quote phía vào lệnh</strong>, có offset <strong>1 USD/oz</strong>, cộng thành phần lock <strong>0,5 USD/oz</strong>, sau đó còn ràng buộc stops level, freeze level và tick size. Không nên diễn giải giản lược thành trailing cách giá cố định 0,5 USD/oz trong mọi điều kiện.</li>
+<li><code>PositionModify(ticket, next, 0)</code> yêu cầu <strong>xóa TP</strong> khi cập nhật trailing (dòng 529–583). Cần xác nhận đây là chủ đích thiết kế.</li>
+<li>Nếu hoàn toàn bỏ trailing và giả sử chỉ có hai kết quả +5/−42 trước phí, win rate hòa vốn là <code>42/(42+5) = 89,36%</code>. <strong>Đây chỉ là minh họa tỷ lệ payoff, không phải win rate hòa vốn thực của EA có trailing.</strong></li>
+</ul>
+<p>Vì tín hiệu và trailing phụ thuộc đường đi trong nến, “1 minute OHLC” phù hợp chạy sàng lọc theo hướng dẫn nhưng không chứng minh hiệu suất theo tick thật. CSV OHLC không chứa thứ tự Bid/Ask thực trong phút và không thể tự biến thành “Every tick based on real ticks”.</p>
+<h3 id="43-quan-ly-von">4.3. Quản lý vốn</h3>
+<p>Mặc định <code>InpLotMode=RiskFive</code>; công thức trước giới hạn và chuẩn hóa lot là:</p>
+<p><code>requested_lots = round(0.05 × balance / 5000, 2)</code></p>
+<p>Ví dụ minh họa, <strong>không phải giao dịch đã chạy</strong>: balance 10.000 USD cho 0,10 lot. Nếu contract size 100 oz/lot và SL cách 42 USD/oz, khoản lỗ danh nghĩa đến SL là <code>0.10 × 100 × 42 = 420 USD</code>, tức <strong>4,2% balance</strong>, chưa tính phí/gap/slippage. Không phải chính xác 5%.</p>
+<p><code>Lots()</code> dùng balance, làm tròn và ép lên minimum lot (dòng 432–466). Vì vậy vốn nhỏ có thể bị rủi ro lớn hơn tỷ lệ dự kiến. Nhánh <code>DailyLossRisk</code> chỉ chuyển một tỷ lệ thành lot; <strong>không thấy bộ ngắt giao dịch độc lập khi lỗ trong ngày chạm ngưỡng</strong> trong luồng giao dịch đã đọc. Không coi tên chế độ này là bảo đảm tuân thủ giới hạn prop firm.</p>
+<h3 id="44-news-filter-va-khac-biet-livetester">4.4. News filter và khác biệt live/tester</h3>
+<ul>
+<li>Mặc định <code>HighImpact</code>, tránh 2 giờ trước và 1 giờ sau tin.</li>
+<li>Theo lưu ý của người dùng, MT5 tester không có news calendar; không được báo cáo baseline như thể đã tránh tin lịch sử thành công.</li>
+<li><code>NewsEnd()</code> chỉ truy vấn ngày D1 hiện tại, cache 10 phút (dòng 321–359). Trong live cần kiểm thử cửa sổ tin vắt qua nửa đêm và trường hợp API trả lỗi. Khi không lấy được lịch, mã hiện tại có thể không tạo được khoảng chặn tin.</li>
+<li>Bộ lọc này ngăn vào lệnh mới, không đồng nghĩa đóng vị thế đang mở trước tin. Không đồng nhất kết quả tester không lọc tin với kỳ vọng live có lọc tin.</li>
+</ul>
+<h2 id="5-quy-trinh-hoan-tat-backtest-bang-mt5">5. Quy trình hoàn tất backtest bằng MT5</h2>
+<h3 id="51-chuan-bi-du-lieu-va-custom-symbol">5.1. Chuẩn bị dữ liệu và custom symbol</h3>
+<ol>
+<li>Dùng máy Windows/VPS có MT5 và Strategy Tester; giữ nguyên <code>Imperion Gold.ex5</code>. Ghi phiên bản MT5 và hash EA trước khi chạy.</li>
+<li>Tạo custom symbol, ví dụ <code>XAUUSD_IMPG</code>, sao chép thông số từ <strong>đúng broker</strong>: digits, point, tick size/value, contract size, tiền tệ tính lãi/margin, volume min/step/max, leverage/margin mode, stops/freeze levels, sessions, swap và commission. Xác minh EX5 có chấp nhận tên custom symbol không; MQ5 đi kèm dùng <code>_Symbol</code>, nhưng binary có thể khác.</li>
+<li>Giải nén CSV. Khi nhập Bars trong MT5, ánh xạ <strong><code>time_server</code></strong> sang ngày/giờ; bỏ cột <code>time_utc</code> khỏi các trường giá. Nếu hộp nhập yêu cầu Date và Time tách riêng thì tách thành hai cột. Ánh xạ OHLC, tick_volume, volume và spread theo preview của MT5; không nhập nguyên CSV 10 cột mà bỏ qua bước kiểm tra.</li>
+<li>Khởi đầu dùng <strong>3 digits</strong> theo bằng chứng hiện có; kiểm tra spread 112 points hiển thị thành 0,112, không phải 1,12 hoặc 0,0112. Xác nhận OHLC là Bid từ nguồn xuất; CSV tự nó không ghi cờ Bid/Ask.</li>
+<li>Không forward-fill giờ đóng cửa. So sánh ngẫu nhiên nhiều nến M1/M30, đầu/cuối phiên và đầu tuần sau import; kiểm tra lịch server/DST.</li>
+<li>Dùng dữ liệu cuối 2023 làm warm-up; đặt kỳ đánh giá đề xuất từ <strong>01/01/2024 đến hết dữ liệu 18/12/2026</strong>. Kiểm tra tester thực sự có nạp history trước ngày bắt đầu. Không coi dữ liệu 2023 hoặc 2026 là đủ cả năm.</li>
+</ol>
+<h3 id="52-ma-tran-chay-chua-thuc-hien-trong-phien-nay">5.2. Ma trận chạy, chưa thực hiện trong phiên này</h3>
+<p>Các giá trị vốn/leverage dưới đây là <strong>cấu hình đề xuất để thống nhất phép so sánh</strong>, không phải thông số tài khoản đã được cung cấp.</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Cấu hình</th>
+<th>Mục tiêu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A — tái lập mặc định</td>
+<td>M30, 1 minute OHLC; vốn giả định 10.000 USD, leverage 1:100; <code>RiskFive</code>, spread 0.6, BothDirections; news HighImpact mặc định nhưng ghi rõ không hoạt động trong tester</td>
+<td>Đo hành vi mặc định EX5</td>
+</tr>
+<tr>
+<td>B — đối chiếu news</td>
+<td>Giữ A, chỉ đổi news sang Off</td>
+<td>Xác nhận việc bật bộ lọc không tạo lọc tin thực trong tester và không có khác biệt bất ngờ</td>
+</tr>
+<tr>
+<td>C — tách tín hiệu khỏi money management</td>
+<td>Giữ thiết lập A/B tương ứng, chỉ đổi FixedLots 0.01</td>
+<td>So sánh chất lượng tín hiệu với lot cố định</td>
+</tr>
+<tr>
+<td>D — độ nhạy mô hình tick</td>
+<td>Lặp cấu hình cần kiểm chứng trên <strong>real Bid/Ask ticks cùng nguồn và cùng giai đoạn</strong>, nếu lấy được</td>
+<td>Kiểm tra sai lệch intrabar và trailing</td>
+</tr>
+<tr>
+<td>E — stress chi phí</td>
+<td>Từng cấu hình đã khóa; spread ×1.25 và ×1.5; chi phí/trượt giá theo broker và kịch bản bất lợi</td>
+<td>Đo độ bền, không tối ưu theo tập kiểm tra</td>
+</tr>
+</tbody>
+</table>
+<p>Commission, swap, sessions và stop/freeze levels cần xác nhận trước khi diễn giải A–E. Không dùng mặc định 0 phí rồi gọi là lợi nhuận thực. Nếu không có real ticks, phải để Run D ở trạng thái chưa thực hiện; chế độ “Every tick” tổng hợp không phải real ticks.</p>
+<p>Visual mode nên bật cho một giai đoạn ngắn để xem dashboard, giờ setup, lệnh vào/ra và thời điểm TP biến mất; có thể tắt khi chạy cả kỳ. Không lấy chỉ số trên dashboard thay cho báo cáo tester chính thức.</p>
+<h3 id="53-tep-phai-xuat-va-kiem-tra-sau-chay">5.3. Tệp phải xuất và kiểm tra sau chạy</h3>
+<ul>
+<li>Report HTML của Strategy Tester, input <code>.set</code>, journal/agent log, danh sách deal/order và custom symbol specifications.</li>
+<li>Equity/balance theo thời gian để tính cả drawdown floating, không chỉ drawdown lệnh đã đóng.</li>
+<li>Tách số liệu theo năm/tháng, chiều Buy/Sell, giờ vào, thời gian giữ lệnh và nguyên nhân thoát. Nếu EX5 không xuất setup ID thì không tự gán chắc chắn setup từ thời điểm; cần instrumentation ở bản MQ5 riêng.</li>
+<li>Đối chiếu ít nhất 20 giao dịch mẫu, gồm SL, TP, trailing và giao dịch gần gap/tin lớn. Xác minh SL/TP có đặt đúng khoảng cách và trailing có xóa TP như nguồn hay không.</li>
+<li>Báo cáo profit factor, expectancy sau phí, return, maximum equity DD, recovery factor, chuỗi thua, số lệnh, thời gian giữ và chi phí. Chỉ kết luận khi có dữ liệu đủ.</li>
+</ul>
+<h2 id="6-e-xuat-cai-tien-can-kiem-chung">6. Đề xuất cải tiến cần kiểm chứng</h2>
+<p>Không sửa code EA trong phiên này. Các mục dưới đây là <strong>đề xuất kỹ thuật/thử nghiệm</strong>, chưa được chứng minh làm tăng lợi nhuận.</p>
+<h3 id="uu-tien-p0-o-ung-va-kiem-soat-rui-ro">Ưu tiên P0 — độ đúng và kiểm soát rủi ro</h3>
+<ol>
+<li><strong>Khóa đơn vị symbol và chất lượng import.</strong> Ghi rõ spread bằng points hay giá, kiểm tra tick size, server time và sessions. Đây là điều kiện tiên quyết, không phải tham số để tối ưu.</li>
+<li><strong>Định cỡ lot từ lỗ đến SL thật.</strong> Dùng <code>OrderCalcProfit</code> để ước lượng lỗ của 1 lot từ entry tới SL bằng tiền tài khoản; lot bằng ngân sách rủi ro chia khoản lỗ đó, có dự phòng phí/trượt giá. Làm tròn xuống volume step. Nếu lot an toàn nhỏ hơn minimum hoặc vượt hạn mức còn lại thì bỏ lệnh, không ép lên minimum. Mức rủi ro thử nghiệm thận trọng có thể 0,25–0,5%/lệnh, không phải bảo đảm an toàn hoặc tối ưu.</li>
+<li><strong>Thêm daily loss/equity drawdown guard thực sự.</strong> Định nghĩa rõ mốc reset theo server day, tính cả floating P/L và phí; chặn mở mới hoặc xử lý vị thế theo chính sách đã thống nhất. Không suy từ tên <code>DailyLossRisk</code> rằng cơ chế này đã tồn tại.</li>
+<li><strong>Log quyết định giao dịch.</strong> Ghi setup ID, RSI/ATR, spread, lot, SL/TP, retcode và lý do từ chối. Giữ bản gốc làm baseline; bản có instrumentation phải được ghi phiên bản riêng và đối chiếu.</li>
+</ol>
+<h3 id="uu-tien-p1-hanh-vi-can-tach-thu-nghiem">Ưu tiên P1 — hành vi cần tách thử nghiệm</h3>
+<ol>
+<li><strong>Xác nhận chủ đích xóa TP khi trailing.</strong> So sánh bản hiện tại với bản giữ TP; không thay đổi đồng thời trailing, TP và điều kiện vào rồi quy kết hiệu quả cho một thay đổi.</li>
+<li><strong>Cấu hình hóa SL/TP/trailing hoặc thử khoảng cách chuẩn hóa ATR.</strong> Chỉ thử sau baseline. Giá và biến động thay đổi lớn qua giai đoạn dữ liệu; chưa có bằng chứng khoảng cách cố định hay ATR tốt hơn.</li>
+<li><strong>News filter rõ trạng thái và lỗi.</strong> Live cần xử lý tin vắt ngày, phân biệt “không có tin” với “không tải được lịch”, hiển thị cảnh báo và chính sách fail-open/fail-closed. Nếu nghiên cứu tác động tin lịch sử, dùng lịch lưu trữ hợp lệ và version riêng, không gọi đó là kết quả nguyên bản của EX5.</li>
+<li><strong>Kiểm định kỳ vọng sau phí và đuôi lỗ.</strong> Tỷ lệ SL/TP khởi tạo lớn đòi hỏi xem phân phối lãi/lỗ thực, gap/slippage và chuỗi thua; không chọn EA chỉ bằng win rate.</li>
+</ol>
+<h3 id="uu-tien-p2-chong-overfit">Ưu tiên P2 — chống overfit</h3>
+<ol>
+<li>Có 148 setup nên rủi ro nhiều bậc tự do đáng được kiểm tra, nhưng số lượng này tự nó không chứng minh overfit. Khóa baseline trước; dùng 2024/2025/2026 để kiểm tra độ ổn định theo thời gian. <strong>Không gọi 2026 là out-of-sample thật</strong> khi chưa biết tác giả từng dùng dữ liệu nào để xây dựng EA.</li>
+<li>Với mỗi biến thể, chọn tham số trên train, quyết định trên validation, chỉ mở test sau khi khóa lựa chọn; ghi số lượng cấu hình đã thử. Khi dữ liệu đã bị dùng để lựa chọn thì cần forward test mới để có bằng chứng độc lập hơn.</li>
+<li>So sánh plateau tham số, nhiều broker và real-tick execution; báo cáo khoảng bất định, không chỉ cấu hình tốt nhất. Chỉ cân nhắc loại bớt setup nếu cải thiện giữ được trên dữ liệu chưa dùng chọn mô hình.</li>
+</ol>
+<h2 id="7-tep-inh-kem-va-kha-nang-truy-vet">7. Tệp đính kèm và khả năng truy vết</h2>
+<table>
+<thead>
+<tr>
+<th>Tệp</th>
+<th>Nội dung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>report_vi.md</code></td>
+<td>Báo cáo này</td>
+</tr>
+<tr>
+<td><code>report_vi.html</code></td>
+<td>Bản HTML để đọc trong trình duyệt, cùng nội dung</td>
+</tr>
+<tr>
+<td><code>report_vi.pdf</code></td>
+<td>Bản PDF A4 để tải xuống/in</td>
+</tr>
+<tr>
+<td><code>verification.json</code></td>
+<td>Đối chiếu độc lập bằng trình đọc CSV chuẩn; không phải xác minh EX5</td>
+</tr>
+<tr>
+<td><code>audit.json</code></td>
+<td>Kết quả kiểm định, giả định, trạng thái NOT_RUN và SHA-256 đầu vào</td>
+</tr>
+<tr>
+<td><code>spread_by_year.csv</code></td>
+<td>Spread và tỷ lệ qua riêng bộ lọc theo năm</td>
+</tr>
+<tr>
+<td><code>spread_by_month.csv</code></td>
+<td>Phân rã tương tự theo tháng</td>
+</tr>
+<tr>
+<td><code>gaps.csv</code></td>
+<td>Toàn bộ 820 khoảng cách lớn hơn một phút, chưa phân loại nguyên nhân</td>
+</tr>
+</tbody>
+</table>
+<p>SHA-256 đầu vào:</p>
+<ul>
+<li><code>XAUUSD_M1.csv.gz</code>: <code>c7c3fb15c57f41c6d0d0be3a077504967a3bec642f06766525ca364b70b30686</code></li>
+<li><code>Imperion Gold.ex5</code>: <code>869dd4bcca7d5f0131eb797130ff20c0c94897cf7f70755c317d9a748789a9e5</code></li>
+<li><code>Imperion Gold.mq5</code>: <code>dd57e500e049896cfeafc7bd0c35acae4b8dd9594c0cf4b5f9133f17f68acf63</code></li>
+</ul>
+<p><strong>Để tiếp tục:</strong> cần máy/VPS chạy MT5, thông số tài khoản/broker và báo cáo tester xuất từ EX5; hoặc người dùng chạy theo mục 5 rồi cung cấp report, <code>.set</code> và nhật ký. Hiện tại chưa đưa ra khuyến nghị triển khai tiền thật vì chưa có kết quả backtest native.</p></main></body></html>
